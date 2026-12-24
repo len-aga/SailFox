@@ -1,0 +1,191 @@
+--- a/gtk-input-context/client-gtk/client-imcontext-gtk.c
++++ b/gtk-input-context/client-gtk/client-imcontext-gtk.c
+@@ -304,141 +304,152 @@
+         context->server = maliit_get_server_sync(NULL, &error);
+ 
+         if (context->server) {
+             g_object_ref(context->server);
+             g_signal_connect(context->server, "invoke-action", G_CALLBACK(maliit_im_context_invoke_action), context);
+         } else {
+             g_warning("Unable to connect to server: %s", error->message);
+             g_clear_error(&error);
+         }
+     }
+ 
+     return context->server;
+ }
+ 
+ 
+ static void
+ maliit_im_context_init(MaliitIMContext *self)
+ {
+     self->client_window = NULL;
+ 
+     self->cursor_location.x = -1;
+     self->cursor_location.y = -1;
+     self->cursor_location.width = 0;
+     self->cursor_location.height = 0;
+ 
+     self->preedit_str = NULL;
+     self->preedit_attrs = NULL;
+     self->preedit_cursor_pos = 0;
+ 
+     self->focus_state = FALSE;
+ 
+     if (maliit_is_running()) {
+         get_context(self);
+ 
+         self->registry = maliit_attribute_extension_registry_get_instance();
+     }
+ }
+ 
+ 
+ static void
++maliit_focus_status(const char *event)
++{
++    const char *path = g_getenv("FIREFOX_MALIIT_STATUS");
++    if (path && *path) {
++        char status[160];
++        g_snprintf(status, sizeof(status),
++                   "{\"event\":\"%s\",\"monotonic_us\":%" G_GINT64_FORMAT "}\n",
++                   event, g_get_monotonic_time());
++        g_file_set_contents(path, status, -1, NULL);
++    }
++}
++
++static void
++maliit_show_completed(GObject *server, GAsyncResult *result, gpointer user_data)
++{
++    GError *error = NULL;
++    gboolean shown = maliit_server_call_show_input_method_finish(MALIIT_SERVER(server), result, &error);
++    if (user_data == focused_im_context)
++        maliit_focus_status(shown ? "show_acknowledged" : "show_failed");
++    g_clear_error(&error);
++    g_object_unref(user_data);
++}
++
++static void
+ maliit_im_context_focus_in(GtkIMContext *context)
+ {
+     MaliitIMContext *im_context = MALIIT_IM_CONTEXT(context);
+-
+-    if (!maliit_is_running())
++    MaliitServer *server = get_server(im_context);
++
++    if (!server || g_dbus_connection_is_closed(g_dbus_proxy_get_connection(G_DBUS_PROXY(server)))) {
++        maliit_focus_status("server_unavailable");
+         return;
+-
+-    DBG("im_context = %p", im_context);
++    }
+ 
+     if (focused_im_context && focused_im_context != im_context)
+         maliit_im_context_focus_out(GTK_IM_CONTEXT(focused_im_context));
+     focused_im_context = im_context;
+-
+     im_context->focus_state = TRUE;
+     maliit_im_context_update_widget_info(im_context);
+ 
+-    maliit_server_call_activate_context(get_server(im_context), NULL, NULL, NULL);
+-    maliit_server_call_update_widget_information(get_server(im_context),
+-                                                 im_context->widget_state,
+-                                                 TRUE,
+-                                                 NULL,
+-                                                 NULL,
+-                                                 NULL);
+-    maliit_server_call_show_input_method(get_server(im_context), NULL, NULL, NULL);
+-
+-    // TODO: anything else than call "activateContext" and "showInputMethod" ?
+-}
+-
++    maliit_server_call_activate_context(server, NULL, NULL, NULL);
++    maliit_server_call_update_widget_information(server, im_context->widget_state,
++                                                 TRUE, NULL, NULL, NULL);
++    maliit_focus_status("show_requested");
++    maliit_server_call_show_input_method(server, NULL, maliit_show_completed, g_object_ref(im_context));
++}
+ 
+ static void
+ maliit_im_context_focus_out(GtkIMContext *context)
+ {
+     MaliitIMContext *im_context = MALIIT_IM_CONTEXT(context);
+ 
+-    /* An old context can lose focus after a new one has been activated.
+-     * It must not clear the new context or hide its keyboard. */
+     if (focused_im_context != im_context)
+         return;
+ 
+-    if (!maliit_is_running())
+-        return;
+-
+-    DBG("im_context = %p", im_context);
+-
+-    maliit_im_context_reset(context);
++    MaliitServer *server = get_server(im_context);
++    gboolean connected = server &&
++        !g_dbus_connection_is_closed(g_dbus_proxy_get_connection(G_DBUS_PROXY(server)));
++    if (connected)
++        maliit_im_context_reset(context);
+ 
+     im_context->focus_state = FALSE;
+     focused_im_context = NULL;
+     focused_widget = NULL;
+ 
+-    maliit_im_context_update_widget_info(im_context);
+-
+-    maliit_server_call_update_widget_information(get_server(im_context),
+-                                                 im_context->widget_state,
+-                                                 TRUE,
+-                                                 NULL,
+-                                                 NULL,
+-                                                 NULL);
+-    maliit_server_call_hide_input_method(get_server(im_context), NULL, NULL, NULL);
+-
+-    // TODO: anything else than call "hideInputMethod" ?
++    if (connected) {
++        maliit_im_context_update_widget_info(im_context);
++        maliit_server_call_update_widget_information(server, im_context->widget_state,
++                                                     TRUE, NULL, NULL, NULL);
++        maliit_server_call_hide_input_method(server, NULL, NULL, NULL);
++    }
++    maliit_focus_status(connected ? "focus_out" : "server_unavailable");
+ }
+ 
+ 
+ static gboolean
+ maliit_im_context_filter_key_event(GtkIMContext *context, GdkEventKey *event)
+ {
+     MaliitIMContext *im_context = MALIIT_IM_CONTEXT(context);
+     int qevent_type = 0, qt_keycode = 0, qt_modifier = 0;
+     gchar *text = "";
+ 
+     if (!maliit_is_running()) {
+         gchar string[10];
+         gunichar c = gdk_keyval_to_unicode(event->keyval);
+ 
+ #if GTK_MAJOR_VERSION == 2
+         GdkModifierType no_text_input_mask = GDK_MOD1_MASK | GDK_CONTROL_MASK;
+ #elif GTK_MAJOR_VERSION == 3
+         GdkDisplay *display = gdk_window_get_display(event->window);
+         GdkKeymap *keymap = gdk_keymap_get_for_display(display);
+         GdkModifierIntent intent = GDK_MODIFIER_INTENT_NO_TEXT_INPUT;
+         GdkModifierType no_text_input_mask = gdk_keymap_get_modifier_mask(keymap, intent);
+ #endif /* GTK_MAJOR_VERSION */
+ 
+         if (c && !g_unichar_iscntrl(c) && event->type == GDK_KEY_PRESS && !(event->state & no_text_input_mask)) {
+             string[g_unichar_to_utf8(c, string)] = 0;
+ 
+             g_signal_emit_by_name(im_context, "commit", string);
+ 
+             return TRUE;
+         }
+ 
+         return FALSE;
+     }
+ 
+     focused_widget = gtk_get_event_widget((GdkEvent *)event);
+ 
+     DBG("event type=0x%x, state=0x%x, keyval=0x%x, keycode=0x%x, group=%d",
+         event->type, event->state, event->keyval, event->hardware_keycode, event->group);
+ 
+     if (focused_im_context != im_context)

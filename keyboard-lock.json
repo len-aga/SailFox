@@ -1,0 +1,32 @@
+{
+  "packages": [
+    {
+      "Package": "libmaliit-glib2",
+      "Source": "maliit-framework (2.3.0-5)",
+      "Version": "2.3.0-5+b1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/m/maliit-framework/libmaliit-glib2_2.3.0-5+b1_arm64.deb",
+      "SHA256": "be120e981cdb91eeeb335f1a3139a12775a8ea881e7b0748034f307286eb257b"
+    }
+  ],
+  "system_dependencies": "Existing Sailfish GLib >= 2.80 and Qt5Core (Qt_5 symbols); no new server or Qt runtime",
+  "source": {
+    "revision": "faf373bf1b0d3a7cfd3e6ec4b9a25e9dbac7fd63",
+    "url": "https://codeload.github.com/maliit/inputcontext-gtk/tar.gz/faf373bf1b0d3a7cfd3e6ec4b9a25e9dbac7fd63",
+    "sha256": "2f49e62f058c502ed58baf072aa68d130d2f19de3cddd45313104f3abe6c08f6"
+  },
+  "patches": [
+    {
+      "path": "native/maliit-focus.patch",
+      "sha256": "326781faabd79338bb95fe8c24be83b036b34c87b66055f62e1709a23b8e1a17"
+    },
+    {
+      "path": "native/maliit-focus-status.patch",
+      "sha256": "b00da577691ca7436da8a48d2358bd8d8d198b39abd707585400ae7e9987bb30"
+    },
+    {
+      "path": "native/maliit-reshow-after-hide.patch",
+      "sha256": "35195c84e4fd2ba3f8de7320c35255075a49cb494403fc6fb9f3615338c4e622"
+    }
+  ]
+}

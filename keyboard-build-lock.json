@@ -1,0 +1,308 @@
+{
+  "packages": [
+    {
+      "Package": "libsframe1",
+      "Version": "2.44-3",
+      "Architecture": "amd64",
+      "Filename": "pool/main/b/binutils/libsframe1_2.44-3_amd64.deb",
+      "SHA256": "38f625dfdc582717029ac3a3e97c51d994ec2e7a0e9b230c6b44e40d1276311f",
+      "role": "host"
+    },
+    {
+      "Package": "libisl23",
+      "Version": "0.27-1",
+      "Architecture": "amd64",
+      "Filename": "pool/main/i/isl/libisl23_0.27-1_amd64.deb",
+      "SHA256": "ac8518042e81c00de1effb72bba7e88ac4ecd488f7ea8b9e3ebc63159cb53b35",
+      "role": "host"
+    },
+    {
+      "Package": "libmpc3",
+      "Version": "1.3.1-1+b3",
+      "Architecture": "amd64",
+      "Filename": "pool/main/m/mpclib3/libmpc3_1.3.1-1+b3_amd64.deb",
+      "SHA256": "2af0a5c128e03694a41c0b011bd8a958b7297436cdb3a15ddad7866dae8c300b",
+      "role": "host"
+    },
+    {
+      "Package": "gcc-14-aarch64-linux-gnu",
+      "Version": "14.2.0-19cross1",
+      "Architecture": "amd64",
+      "Filename": "pool/main/g/gcc-14-cross/gcc-14-aarch64-linux-gnu_14.2.0-19cross1_amd64.deb",
+      "SHA256": "489acd3a7479d7e55c01e7f3af10176b70a99ec8c2230ba63cacdbcf2e6e0692",
+      "role": "host"
+    },
+    {
+      "Package": "g++-14-aarch64-linux-gnu",
+      "Version": "14.2.0-19cross1",
+      "Architecture": "amd64",
+      "Filename": "pool/main/g/gcc-14-cross/g++-14-aarch64-linux-gnu_14.2.0-19cross1_amd64.deb",
+      "SHA256": "edbb7ab8e432a4a5b2ca2b7cce97bb643bd6fb1ae75e65bb0e889bae1c6d40eb",
+      "role": "host"
+    },
+    {
+      "Package": "cpp-14-aarch64-linux-gnu",
+      "Version": "14.2.0-19cross1",
+      "Architecture": "amd64",
+      "Filename": "pool/main/g/gcc-14-cross/cpp-14-aarch64-linux-gnu_14.2.0-19cross1_amd64.deb",
+      "SHA256": "6610dda7938376fefcbc3b49c81cd23c82e86411a488e4c9a69c082f2acd714e",
+      "role": "host"
+    },
+    {
+      "Package": "gcc-14-cross-base",
+      "Version": "14.2.0-19cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-14-cross/gcc-14-cross-base_14.2.0-19cross1_all.deb",
+      "SHA256": "a6c277ad0961c1e69bebd2509151733961ea49bb53ff64aa1dac72b5929babf0",
+      "role": "host"
+    },
+    {
+      "Package": "binutils-aarch64-linux-gnu",
+      "Version": "2.44-3",
+      "Architecture": "amd64",
+      "Filename": "pool/main/b/binutils/binutils-aarch64-linux-gnu_2.44-3_amd64.deb",
+      "SHA256": "6e5a9be38121213dda42189a525db01aad4dc52194b577d7d73d659a5843ce6c",
+      "role": "host"
+    },
+    {
+      "Package": "libgcc-14-dev-arm64-cross",
+      "Version": "14.2.0-19cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-14-cross/libgcc-14-dev-arm64-cross_14.2.0-19cross1_all.deb",
+      "SHA256": "44d31567993f2f138638e3088cc75240d13c7d8a2ebe69032aafd37bc35c7a6f",
+      "role": "host"
+    },
+    {
+      "Package": "libstdc++-14-dev-arm64-cross",
+      "Version": "14.2.0-19cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-14-cross/libstdc++-14-dev-arm64-cross_14.2.0-19cross1_all.deb",
+      "SHA256": "dc2d2e1e59f2687a6cb30f3f5ed25e795f2769482ee8f7c5835f00481bf5ad65",
+      "role": "host"
+    },
+    {
+      "Package": "libgio-2.0-dev",
+      "Version": "2.84.4-3~deb13u5",
+      "Architecture": "arm64",
+      "Filename": "pool/main/g/glib2.0/libgio-2.0-dev_2.84.4-3~deb13u5_arm64.deb",
+      "SHA256": "1fe9975a28332e4606eab301902e8ab445365ee0ad7c3ddeba56cd0f658fadad",
+      "role": "headers"
+    },
+    {
+      "Package": "libc6-dev",
+      "Version": "2.41-12+deb13u5",
+      "Architecture": "arm64",
+      "Filename": "pool/main/g/glibc/libc6-dev_2.41-12+deb13u5_arm64.deb",
+      "SHA256": "ff13ef61799ef4a9526a9e9568a8b91311f25f4211ea2ab1dd63028c000b0451",
+      "role": "headers"
+    },
+    {
+      "Package": "linux-libc-dev",
+      "Version": "6.12.117-1",
+      "Architecture": "all",
+      "Filename": "pool/main/l/linux/linux-libc-dev_6.12.117-1_all.deb",
+      "SHA256": "8b4848725a2705e5b1612f2135c44300716690ba762368ab87df127e9a5ed416",
+      "role": "headers"
+    },
+    {
+      "Package": "libgtk-3-dev",
+      "Version": "3.24.49-3",
+      "Architecture": "arm64",
+      "Filename": "pool/main/g/gtk+3.0/libgtk-3-dev_3.24.49-3_arm64.deb",
+      "SHA256": "83ee43ba00793fe87840e195097b00d087dad9a550f453ca53a36816f6a636aa",
+      "role": "headers"
+    },
+    {
+      "Package": "libglib2.0-dev",
+      "Version": "2.84.4-3~deb13u5",
+      "Architecture": "arm64",
+      "Filename": "pool/main/g/glib2.0/libglib2.0-dev_2.84.4-3~deb13u5_arm64.deb",
+      "SHA256": "0fcf8c9e3aaa007ee36e121908d028eb92206b55a5157847e04308b6d61de954",
+      "role": "headers"
+    },
+    {
+      "Package": "libpango1.0-dev",
+      "Version": "1.56.3-1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/p/pango1.0/libpango1.0-dev_1.56.3-1_arm64.deb",
+      "SHA256": "0d0aaeda95bfe691cb3d456361e83a112eb764f165957e752f5f2358d931ff48",
+      "role": "headers"
+    },
+    {
+      "Package": "libgdk-pixbuf-2.0-dev",
+      "Version": "2.42.12+dfsg-4+deb13u1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/g/gdk-pixbuf/libgdk-pixbuf-2.0-dev_2.42.12+dfsg-4+deb13u1_arm64.deb",
+      "SHA256": "090f201e024be343ec86b2da6751b6442d9d78f97c9918362fa5ff42e12935a4",
+      "role": "headers"
+    },
+    {
+      "Package": "libharfbuzz-dev",
+      "Version": "10.2.0-1+deb13u1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/h/harfbuzz/libharfbuzz-dev_10.2.0-1+deb13u1_arm64.deb",
+      "SHA256": "ca2d8b15e609c72972acdf2cdbf0ebe5391941a07b43cb3994130ebbd52f6a7c",
+      "role": "headers"
+    },
+    {
+      "Package": "libcairo2-dev",
+      "Version": "1.18.4-1+b1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/c/cairo/libcairo2-dev_1.18.4-1+b1_arm64.deb",
+      "SHA256": "d20b8c6a96d9c8df192c6c44218466951c5d95f9587af845c699582c94fd79a2",
+      "role": "headers"
+    },
+    {
+      "Package": "libatk1.0-dev",
+      "Version": "2.56.2-1+deb13u2",
+      "Architecture": "arm64",
+      "Filename": "pool/main/a/at-spi2-core/libatk1.0-dev_2.56.2-1+deb13u2_arm64.deb",
+      "SHA256": "986d52487744e917001129b539330a7719a2c7d5068dc46afda1653166a279a2",
+      "role": "headers"
+    },
+    {
+      "Package": "libatspi2.0-dev",
+      "Version": "2.56.2-1+deb13u2",
+      "Architecture": "arm64",
+      "Filename": "pool/main/a/at-spi2-core/libatspi2.0-dev_2.56.2-1+deb13u2_arm64.deb",
+      "SHA256": "519f9f4a3e5162753517d98d7fc22c8a511be9cfe973286f03fa15e3a62f2e69",
+      "role": "headers"
+    },
+    {
+      "Package": "libdbus-1-dev",
+      "Version": "1.16.2-2",
+      "Architecture": "arm64",
+      "Filename": "pool/main/d/dbus/libdbus-1-dev_1.16.2-2_arm64.deb",
+      "SHA256": "305788b468ae2daba9074e59906a26df34d3f6f347d3191f13043f5a9224f90b",
+      "role": "headers"
+    },
+    {
+      "Package": "libfontconfig-dev",
+      "Version": "2.15.0-2.3",
+      "Architecture": "arm64",
+      "Filename": "pool/main/f/fontconfig/libfontconfig-dev_2.15.0-2.3_arm64.deb",
+      "SHA256": "900c6ec77004811e24ca5e014f663e910802ee505c3c29dbd93a8c8325085af8",
+      "role": "headers"
+    },
+    {
+      "Package": "libfreetype-dev",
+      "Version": "2.13.3+dfsg-1+deb13u2",
+      "Architecture": "arm64",
+      "Filename": "pool/main/f/freetype/libfreetype-dev_2.13.3+dfsg-1+deb13u2_arm64.deb",
+      "SHA256": "2b8ab197a47641f7d5528765795e9b041dec2494d43fd79aaac9a125e7705490",
+      "role": "headers"
+    },
+    {
+      "Package": "libpng-dev",
+      "Version": "1.6.48-1+deb13u6",
+      "Architecture": "arm64",
+      "Filename": "pool/main/libp/libpng1.6/libpng-dev_1.6.48-1+deb13u6_arm64.deb",
+      "SHA256": "34f1d78e9ee56801083f843acc0e84cb331d751ddfa7ac834e0ac18ed46bdde9",
+      "role": "headers"
+    },
+    {
+      "Package": "libpixman-1-dev",
+      "Version": "0.44.0-3",
+      "Architecture": "arm64",
+      "Filename": "pool/main/p/pixman/libpixman-1-dev_0.44.0-3_arm64.deb",
+      "SHA256": "a67bac90c818ed9865178dca7261a5c907c660ef8cf3106137965e9c3b69c6b4",
+      "role": "headers"
+    },
+    {
+      "Package": "qtbase5-dev",
+      "Version": "5.15.15+dfsg-6+deb13u1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/q/qtbase-opensource-src/qtbase5-dev_5.15.15+dfsg-6+deb13u1_arm64.deb",
+      "SHA256": "8946dce58269087fe6dc2d8d19c563765e5a36ce4b77c59b0883e0480d45f5c7",
+      "role": "headers"
+    },
+    {
+      "Package": "libmaliit-glib-dev",
+      "Version": "2.3.0-5+b1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/m/maliit-framework/libmaliit-glib-dev_2.3.0-5+b1_arm64.deb",
+      "SHA256": "0971197b3586c9af23573713e34ead0243631c03800e2b341b9bfe1167fd556a",
+      "role": "headers"
+    },
+    {
+      "Package": "libqt5core5t64",
+      "Version": "5.15.15+dfsg-6+deb13u1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/q/qtbase-opensource-src/libqt5core5t64_5.15.15+dfsg-6+deb13u1_arm64.deb",
+      "SHA256": "a8a8f5f447a7ebe93f604f7d3b1a9b7bdf662e5e7430993b881b94e251bec313",
+      "role": "test"
+    },
+    {
+      "Package": "libdouble-conversion3",
+      "Version": "3.3.1-1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/d/double-conversion/libdouble-conversion3_3.3.1-1_arm64.deb",
+      "SHA256": "ea827a47ddffeaa8e95dc8d0c3b8aa9c79b33b2be77109450c2b06a2b89644d8",
+      "role": "test"
+    },
+    {
+      "Package": "libicu76",
+      "Version": "76.1-4",
+      "Architecture": "arm64",
+      "Filename": "pool/main/i/icu/libicu76_76.1-4_arm64.deb",
+      "SHA256": "62eb15577c881b7d02aa861e3eb860902335630cc8174daf525b48c2fa39298f",
+      "role": "test"
+    },
+    {
+      "Package": "libpcre2-16-0",
+      "Version": "10.46-1~deb13u3",
+      "Architecture": "arm64",
+      "Filename": "pool/main/p/pcre2/libpcre2-16-0_10.46-1~deb13u3_arm64.deb",
+      "SHA256": "6aefea24fc8345e56bdf69a3f36190a4b852d8d000a4ea960888ee3ebedeb13b",
+      "role": "test"
+    },
+    {
+      "Package": "python3.13-minimal",
+      "Version": "3.13.5-2+deb13u5",
+      "Architecture": "arm64",
+      "Filename": "pool/main/p/python3.13/python3.13-minimal_3.13.5-2+deb13u5_arm64.deb",
+      "SHA256": "95237a3ad99bf9366308e16f7c79449c9371c4cff9c883772fb7c254652467eb",
+      "role": "test"
+    },
+    {
+      "Package": "libpython3.13-minimal",
+      "Version": "3.13.5-2+deb13u5",
+      "Architecture": "arm64",
+      "Filename": "pool/main/p/python3.13/libpython3.13-minimal_3.13.5-2+deb13u5_arm64.deb",
+      "SHA256": "3655ef258b19142cf6fe38ef89731d5c630b2cf3309632494a720b28c1cfcd85",
+      "role": "test"
+    },
+    {
+      "Package": "libpython3.13-stdlib",
+      "Version": "3.13.5-2+deb13u5",
+      "Architecture": "arm64",
+      "Filename": "pool/main/p/python3.13/libpython3.13-stdlib_3.13.5-2+deb13u5_arm64.deb",
+      "SHA256": "d1178d24e4d143cc6c577d9dc0f26dd982efccc2e600d25ce86361f168a22be0",
+      "role": "test"
+    },
+    {
+      "Package": "libweston-14-dev",
+      "Version": "14.0.2-1",
+      "Architecture": "arm64",
+      "Filename": "pool/main/w/weston/libweston-14-dev_14.0.2-1_arm64.deb",
+      "SHA256": "b9f6863a4e0850f164411371476519ba0a194b4b99f6f45690c1d24e40e8288a",
+      "role": "headers"
+    },
+    {
+      "Package": "libwayland-dev",
+      "Version": "1.23.1-3",
+      "Architecture": "arm64",
+      "Filename": "pool/main/w/wayland/libwayland-dev_1.23.1-3_arm64.deb",
+      "SHA256": "0f93e9f114479730d172c244289b983959159d22c1eeb954bead49a4e6072af2",
+      "role": "headers"
+    },
+    {
+      "Package": "libxkbcommon-dev",
+      "Version": "1.7.0-2",
+      "Architecture": "arm64",
+      "Filename": "pool/main/libx/libxkbcommon/libxkbcommon-dev_1.7.0-2_arm64.deb",
+      "SHA256": "12bb0dda37d0314d0a1f3f3ba88a0efbdd5a1ac1cb78c9feb42fce04aa7b7dec",
+      "role": "headers"
+    }
+  ]
+}

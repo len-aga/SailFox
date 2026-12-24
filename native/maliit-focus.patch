@@ -1,0 +1,14 @@
+--- a/gtk-input-context/client-gtk/client-imcontext-gtk.c
++++ b/gtk-input-context/client-gtk/client-imcontext-gtk.c
+@@ -375,6 +375,11 @@
+ {
+     MaliitIMContext *im_context = MALIIT_IM_CONTEXT(context);
+ 
++    /* An old context can lose focus after a new one has been activated.
++     * It must not clear the new context or hide its keyboard. */
++    if (focused_im_context != im_context)
++        return;
++
+     if (!maliit_is_running())
+         return;
+ 

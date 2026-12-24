@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 
-def fix_context_copy(archive):
+def fix_context_copy(archive, brand=None):
     import zipfile
     resource = "chrome/browser/content/browser/browser-context.js"
     marker = '    contextMenuPopup.addEventListener("popuphiding",'
@@ -48,6 +48,15 @@ def fix_context_copy(archive):
                 if text.count(marker) != 1:
                     raise ValueError("Unsupported Firefox context menu")
                 data = text.replace(marker, handler + marker).encode()
+            if brand and entry.filename == "localization/en-US/branding/brand.ftl":
+                keys = {"-brand-shorter-name", "-brand-short-name", "-brand-shortcut-name",
+                        "-brand-full-name", "-brand-product-name", "-vendor-short-name"}
+                lines = data.decode().splitlines(keepends=True)
+                data = "".join(
+                    f"{line.partition(' = ')[0]} = {brand}\n"
+                    if line.partition(" = ")[0] in keys else line
+                    for line in lines
+                ).encode()
             target.writestr(entry, data)
         if resource not in source.namelist():
             raise ValueError("Missing Firefox context menu")

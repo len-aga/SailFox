@@ -1,0 +1,4 @@
+#!/bin/sh
+# Start outside the Sailfish application booster in the graphical user session.
+exec /usr/bin/systemd-run --user --collect --unit=harbour-sailfox \
+    /usr/bin/python3 /usr/share/harbour-sailfox/start.py "$@"

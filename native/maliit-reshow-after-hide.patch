@@ -1,0 +1,142 @@
+--- a/gtk-input-context/client-gtk/client-imcontext-gtk.c
++++ b/gtk-input-context/client-gtk/client-imcontext-gtk.c
+@@ -722,68 +722,120 @@
+         default:
+             content_type = MaliitFreeTextContentType;
+             break;
+         }
+ 
+         g_variant_dict_insert(&dict, WIDGET_INFO_CONTENT_TYPE, "i", content_type);
+         g_variant_dict_insert(&dict, WIDGET_INFO_AUTOCAPITALIZATION_ENABLED, "b",
+                               !!(hints & GTK_INPUT_HINT_UPPERCASE_SENTENCES));
+         g_variant_dict_insert(&dict, WIDGET_INFO_PREDICTION_ENABLED, "b",
+                               !!(hints & (GTK_INPUT_HINT_WORD_COMPLETION |
+                                           GTK_INPUT_HINT_SPELLCHECK)));
+         g_variant_dict_insert(&dict, WIDGET_INFO_HIDDEN_TEXT, "b",
+                               purpose == GTK_INPUT_PURPOSE_PIN ||
+                               purpose == GTK_INPUT_PURPOSE_PASSWORD);
+     }
+ 
+     im_context->widget_state = g_variant_ref_sink(g_variant_dict_end(&dict));
+ }
+ 
+ // Call back functions for dbus obj
++static MaliitIMContext *hidden_input_context;
++static gdouble touch_x, touch_y;
++static GdkEventSequence *tap_sequence;
++
++static void
++clear_hidden_input_context(void)
++{
++    if (hidden_input_context)
++        g_object_remove_weak_pointer(G_OBJECT(hidden_input_context), (gpointer *)&hidden_input_context);
++    hidden_input_context = NULL;
++    tap_sequence = NULL;
++}
++
++static gboolean
++reshow_after_tap(gpointer context)
++{
++    if (context == hidden_input_context && context == focused_im_context) {
++        clear_hidden_input_context();
++        maliit_im_context_focus_in(GTK_IM_CONTEXT(context));
++    }
++    return G_SOURCE_REMOVE;
++}
++
++static gboolean
++watch_tap_after_hide(GSignalInvocationHint *hint G_GNUC_UNUSED,
++                     guint count G_GNUC_UNUSED, const GValue *values,
++                     gpointer data G_GNUC_UNUSED)
++{
++    const GdkEvent *event = g_value_get_boxed(&values[1]);
++    gdouble x, y;
++    if (!hidden_input_context || hidden_input_context != focused_im_context || !event)
++        return TRUE;
++
++    if (event->type == GDK_TOUCH_BEGIN) {
++        tap_sequence = event->touch.sequence;
++        gdk_event_get_root_coords(event, &touch_x, &touch_y);
++        return TRUE;
++    }
++    if (event->type == GDK_TOUCH_CANCEL) {
++        tap_sequence = NULL;
++        return TRUE;
++    }
++    if (event->type == GDK_TOUCH_END && tap_sequence == event->touch.sequence) {
++        tap_sequence = NULL;
++        if (gdk_event_get_root_coords(event, &x, &y) &&
++            ABS(x - touch_x) <= 16 && ABS(y - touch_y) <= 16)
++            g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, reshow_after_tap,
++                            g_object_ref(hidden_input_context), g_object_unref);
++    } else if (event->type == GDK_BUTTON_RELEASE && event->button.button == 1 &&
++               !gdk_event_get_pointer_emulated((GdkEvent *)event)) {
++        g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, reshow_after_tap,
++                        g_object_ref(hidden_input_context), g_object_unref);
++    }
++    return TRUE;
++}
++
+ gboolean
+ maliit_im_context_im_initiated_hide(MaliitContext *obj,
+                                   GDBusMethodInvocation *invocation,
+                                   gpointer user_data)
+ {
+     MaliitIMContext *im_context = MALIIT_IM_CONTEXT(user_data);
+     if (im_context != focused_im_context)
+         return FALSE;
+ 
+-    if (focused_im_context && focused_im_context->client_window) {
+-        gpointer user_data = NULL;
+-        GtkWidget* parent_widget = NULL;
+-
+-        gdk_window_get_user_data (focused_im_context->client_window, &user_data);
+-
+-        parent_widget = GTK_WIDGET (user_data);
+-
+-        while (parent_widget && !GTK_IS_WINDOW (parent_widget)) {
+-            parent_widget = gtk_widget_get_parent (parent_widget);
+-        }
+-        if (parent_widget) {
+-            gtk_window_set_focus (GTK_WINDOW (parent_widget), NULL);
+-            maliit_context_complete_im_initiated_hide (obj, invocation);
+-            return TRUE;
+-        }
+-    }
+-
+-    return FALSE;
++    static gulong tap_hook;
++    if (!tap_hook) {
++        guint event_signal = g_signal_lookup("event-after", GTK_TYPE_WIDGET);
++        if (event_signal)
++            tap_hook = g_signal_add_emission_hook(event_signal, 0, watch_tap_after_hide, NULL, NULL);
++    }
++
++    /* Hiding the panel does not change Gecko's editable element. Clearing GTK
++     * focus here strands that element without a working input context. */
++    clear_hidden_input_context();
++    hidden_input_context = im_context;
++    g_object_add_weak_pointer(G_OBJECT(im_context), (gpointer *)&hidden_input_context);
++    maliit_focus_status("hidden_by_user");
++    maliit_context_complete_im_initiated_hide(obj, invocation);
++    return TRUE;
+ }
+ 
+ gboolean
+ maliit_im_context_commit_string(MaliitContext *obj,
+                               GDBusMethodInvocation *invocation,
+                               const gchar *string,
+                               int replacement_start G_GNUC_UNUSED,
+                               int replacement_length G_GNUC_UNUSED,
+                               int cursor_pos G_GNUC_UNUSED,
+                               gpointer user_data)
+ {
+     DBG("string is:%s", string);
+ 
+     MaliitIMContext *im_context = MALIIT_IM_CONTEXT(user_data);
+     if (im_context != focused_im_context)
+         return FALSE;
+ 
+     if (focused_im_context) {
+         g_free(focused_im_context->preedit_str);
+         focused_im_context->preedit_str = g_strdup("");

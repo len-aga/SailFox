@@ -2,9 +2,16 @@
 
 SailFox is an experimental browser port based on Firefox for ARM64 devices running Sailfish OS. The patches adapt Gecko to run directly on the Sailfish Wayland compositor and cover touch input, the on-screen keyboard, context menus, and the clipboard.
 
-## Project status
+## Install the ARM64 technical preview
 
-This repository contains the source patches and build configuration. The current Jolla test build depends on additional local runtime packages. A standalone SailFox RPM with its own branding is still in development.
+Download the RPM and its SHA-256 checksum from [GitHub Releases](https://github.com/len-aga/SailFox/releases). Open the downloaded RPM on your Sailfish OS device. On a device with Developer Mode enabled, you can also install it from the terminal:
+
+```sh
+sha256sum -c SHA256SUMS
+devel-su rpm -Uvh harbour-sailfox-0.1.0-5.aarch64.rpm
+```
+
+Open **SailFox** from the app grid. The RPM includes a private GTK and Maliit runtime and uses its own browser profile. It has been tested on one ARM64 Jolla device. When the password prompt remains open after tapping **Save**, wait a moment and tap **Save** again.
 
 ## Prepare the source tree
 
@@ -28,6 +35,19 @@ To apply the context-menu copy fix to a packaged build, run:
 python3 patch-browser-resources.py /path/to/browser/omni.ja
 ```
 
+## Build a local test RPM
+
+Run the packager with a local ARM64 archive from `mach package` and the prepared GTK and Maliit runtime directories from the Sailfish build environment:
+
+```sh
+python3 package.py /path/to/firefox.tar.xz /path/to/gtk-runtime /path/to/keyboard-runtime
+```
+
+The package is written to `dist/`. The dependency lock files document the inputs used by the test environment.
+
 ## Licenses
 
 Gecko source files and modifications retain their respective upstream licenses, primarily the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). The integration scripts are under the [MIT License](LICENSE.integration). SailFox is an independent project.
+
+
+The [Gecko license notices](LICENSE.gecko) are included here. The exact Debian package versions and corresponding source package names are recorded in [runtime-lock.json](runtime-lock.json) and [keyboard-lock.json](keyboard-lock.json). Debian sources are available through [Debian Sources](https://sources.debian.org/) and [Debian Snapshot](https://snapshot.debian.org/). The RPM includes the Maliit GTK input module source and local patches under `keyboard/usr/share/doc/maliit-inputcontext-gtk3/`.

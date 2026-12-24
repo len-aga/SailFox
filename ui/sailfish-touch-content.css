@@ -1,0 +1,2 @@
+/* MIT: touch-only pointer presentation in the private Firefox profile. */
+* {cursor:none !important;}
