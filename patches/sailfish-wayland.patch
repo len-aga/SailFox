@@ -1,0 +1,273 @@
+--- a/gfx/layers/apz/util/APZEventState.cpp
++++ b/gfx/layers/apz/util/APZEventState.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include "APZEventState.h"
+ 
++#include <cstdlib>
+ #include <utility>
+ 
+ #include "APZCCallbackHelper.h"
+@@ -113,6 +114,18 @@
+       eMouseMove, aPoint * aScale, aPointerId, aModifiers, 0 /* clickCount */,
+       mPrecedingPointerDownState, aWidget, aSynthesizeForTests);
+ 
++#ifdef MOZ_WIDGET_GTK
++  // Capture the selection after Gecko's touch long-tap action.
++  const bool selectBeforeMenu = std::getenv("SAILFISH_TOUCH_SELECT_FIRST");
++  if (selectBeforeMenu) {
++    APZCCallbackHelper::DispatchSynthesizedMouseEvent(
++        eMouseLongTap, aPoint * aScale, aPointerId, aModifiers, 1,
++        mPrecedingPointerDownState, aWidget, aSynthesizeForTests);
++  }
++#else
++  constexpr bool selectBeforeMenu = false;
++#endif
++
+   PreventDefaultResult preventDefaultResult =
+       APZCCallbackHelper::DispatchSynthesizedContextmenuEvent(
+           aPoint * aScale, aPointerId, aModifiers, aWidget,
+@@ -124,7 +137,7 @@
+     // and so we should remove any activation
+     mElementStateManager->ClearActivation();
+ #ifndef XP_WIN
+-  } else {
++  } else if (!selectBeforeMenu) {
+     // If the contextmenu wasn't consumed, fire the eMouseLongTap event.
+     nsEventStatus status = APZCCallbackHelper::DispatchSynthesizedMouseEvent(
+         eMouseLongTap, aPoint * aScale, aPointerId, aModifiers,
+--- a/widget/gtk/WaylandSurface.cpp
++++ b/widget/gtk/WaylandSurface.cpp
+@@ -1274,6 +1274,14 @@
+   MOZ_DIAGNOSTIC_ASSERT(&aProofOfLock == mSurfaceLock);
+   MOZ_DIAGNOSTIC_ASSERT(mSurface.get());
+ 
++  if (wl_surface_get_version(mSurface.get()) <
++      WL_SURFACE_DAMAGE_BUFFER_SINCE_VERSION) {
++    if (!aInvalidRegion.IsEmpty()) {
++      InvalidateLocked(aProofOfLock);
++    }
++    return;
++  }
++
+   for (auto iter = aInvalidRegion.RectIter(); !iter.Done(); iter.Next()) {
+     gfx::IntRect r = iter.Get();
+     wl_surface_damage_buffer(mSurface.get(), r.x, r.y, r.width, r.height);
+@@ -1283,7 +1291,14 @@
+ 
+ void WaylandSurface::InvalidateLocked(const WaylandSurfaceLock& aProofOfLock) {
+   MOZ_DIAGNOSTIC_ASSERT(&aProofOfLock == mSurfaceLock);
+-  wl_surface_damage_buffer(mSurface.get(), 0, 0, INT32_MAX, INT32_MAX);
++  if (wl_surface_get_version(mSurface.get()) >=
++      WL_SURFACE_DAMAGE_BUFFER_SINCE_VERSION) {
++    wl_surface_damage_buffer(mSurface.get(), 0, 0, INT32_MAX, INT32_MAX);
++  } else {
++    // Surface coordinates differ from buffer coordinates under scaling.
++    // Invalidate the entire surface on compositors without buffer damage.
++    wl_surface_damage(mSurface.get(), 0, 0, INT32_MAX, INT32_MAX);
++  }
+   mSurfaceNeedsCommit = true;
+ }
+ 
+--- a/widget/gtk/nsClipboard.cpp
++++ b/widget/gtk/nsClipboard.cpp
+@@ -372,7 +372,19 @@
+       mSelectionTransferable = aTransferable;
+     } else {
+       mGlobalTransferable = aTransferable;
+-      gtk_clipboard_set_can_store(gtkClipboard, gtkTargets, numTargets);
++      bool canStore = true;
++#ifdef MOZ_WAYLAND
++      if (GdkIsWaylandDisplay()) {
++        auto* compositor = WaylandDisplayGet()->GetCompositor();
++        // On older Lipstick, GTK's second set_selection for SAVE_TARGETS
++        // causes the compositor to cancel the source it just accepted.
++        canStore = !compositor ||
++                   wl_proxy_get_version(reinterpret_cast<wl_proxy*>(compositor)) >= 4;
++      }
++#endif
++      if (canStore) {
++        gtk_clipboard_set_can_store(gtkClipboard, gtkTargets, numTargets);
++      }
+     }
+     WebCustomFormatMapFor(aWhichClipboard) = std::move(newWebCustomFormatMap);
+     MOZ_CLIPBOARD_LOG("     sequence %d", GetSequenceNumber(aWhichClipboard));
+--- a/widget/gtk/nsWaylandDisplay.cpp
++++ b/widget/gtk/nsWaylandDisplay.cpp
+@@ -337,21 +337,24 @@
+     return;
+   }
+ 
+-  if ((caps & WL_SEAT_CAPABILITY_POINTER) && !display->GetPointer()) {
++  auto* compositor = display->GetCompositor();
++  const bool gtkOwnsInput = compositor &&
++      wl_proxy_get_version(reinterpret_cast<wl_proxy*>(compositor)) < 4;
++  if ((caps & WL_SEAT_CAPABILITY_POINTER) && !display->GetPointer() && !gtkOwnsInput) {
+     display->SetPointer(wl_seat_get_pointer(seat));
+   } else if (!(caps & WL_SEAT_CAPABILITY_POINTER) && display->GetPointer()) {
+     display->RemovePointer();
+   }
+ 
+   wl_keyboard* keyboard = display->GetKeyboard();
+-  if ((caps & WL_SEAT_CAPABILITY_KEYBOARD) && !keyboard) {
++  if ((caps & WL_SEAT_CAPABILITY_KEYBOARD) && !keyboard && !gtkOwnsInput) {
+     display->SetKeyboard(wl_seat_get_keyboard(seat));
+   } else if (!(caps & WL_SEAT_CAPABILITY_KEYBOARD) && keyboard) {
+     display->ClearKeyboard();
+   }
+ 
+   wl_touch* touch = display->GetTouch();
+-  if ((caps & WL_SEAT_CAPABILITY_TOUCH) && !touch) {
++  if ((caps & WL_SEAT_CAPABILITY_TOUCH) && !touch && !gtkOwnsInput) {
+     display->SetTouch(wl_seat_get_touch(seat));
+   } else if (!(caps & WL_SEAT_CAPABILITY_TOUCH) && touch) {
+     display->ClearTouch();
+@@ -850,11 +853,12 @@
+     auto* pointer_constraints = WaylandRegistryBind<zwp_pointer_constraints_v1>(
+         registry, id, &zwp_pointer_constraints_v1_interface, 1);
+     display->SetPointerConstraints(pointer_constraints);
+-  } else if (iface.EqualsLiteral("wl_compositor") &&
+-             version >= WL_SURFACE_DAMAGE_BUFFER_SINCE_VERSION) {
++  } else if (iface.EqualsLiteral("wl_compositor") && version >= 3) {
+     auto* compositor = WaylandRegistryBind<wl_compositor>(
+         registry, id, &wl_compositor_interface,
+-        WL_SURFACE_DAMAGE_BUFFER_SINCE_VERSION);
++        version >= WL_SURFACE_DAMAGE_BUFFER_SINCE_VERSION
++            ? WL_SURFACE_DAMAGE_BUFFER_SINCE_VERSION
++            : version);
+     display->SetCompositor(compositor);
+   } else if (iface.EqualsLiteral("wl_subcompositor")) {
+     auto* subcompositor = WaylandRegistryBind<wl_subcompositor>(
+--- a/widget/gtk/nsWindow.cpp
++++ b/widget/gtk/nsWindow.cpp
+@@ -3280,7 +3280,14 @@
+       return !sourceNode;
+     }();
+ 
+-    if (shouldRollupMenus) {
++    bool rollupOnFocusLoss = true;
++    if (GdkIsWaylandDisplay()) {
++      auto* compositor = WaylandDisplayGet()->GetCompositor();
++      // Lipstick may move focus from the main surface to its own popup.
++      rollupOnFocusLoss = !compositor ||
++          wl_proxy_get_version(reinterpret_cast<wl_proxy*>(compositor)) >= 4;
++    }
++    if (shouldRollupMenus && rollupOnFocusLoss) {
+       RollupAllMenus();
+     }
+ 
+@@ -4114,6 +4121,23 @@
+       }
+       break;
+     case GDK_TOUCH_END:
++#ifdef MOZ_WAYLAND
++      // Touch release on an owned panel is delivered by the compositor.
++      // Restore its browser window's activation before Gecko generates
++      // the mouse click. Lipstick can move focus during the touch itself.
++      if (mWindowType == WindowType::Popup && mPopupType == PopupType::Panel &&
++          GdkIsWaylandDisplay()) {
++        auto* compositor = WaylandDisplayGet()->GetCompositor();
++        if (compositor &&
++            wl_proxy_get_version(reinterpret_cast<wl_proxy*>(compositor)) < 4) {
++          if (auto* owner = nsWindow::FromGtkWidget(
++                  GTK_WIDGET(GetCurrentTopmostWindow()));
++              owner && owner != this) {
++            owner->DispatchActivateEvent();
++          }
++        }
++      }
++#endif
+       msg = eTouchEnd;
+       SetLastPointerDownEvent(nullptr);
+       if (mWindowShouldStartDragging) {
+@@ -4676,8 +4700,40 @@
+     g_signal_connect(eventWidget, "event", G_CALLBACK(generic_event_cb),
+                      nullptr);
+   }
++  if (GdkIsWaylandDisplay() && g_getenv("SAILFISH_TOUCH_DIAGNOSTICS")) {
++    static bool installed = false;
++    if (!installed) {
++      installed = true;
++      gdk_event_handler_set(
++          [](GdkEvent* event, gpointer) {
++            switch (event->type) {
++              case GDK_TOUCH_BEGIN:
++              case GDK_TOUCH_END:
++              case GDK_TOUCH_CANCEL:
++              case GDK_BUTTON_PRESS:
++              case GDK_BUTTON_RELEASE:
++                g_printerr("Sailfish input: GDK type=%d registered-window=%d\n",
++                           int(event->type),
++                           event->any.window &&
++                               nsWindow::FromGdkWindow(event->any.window));
++                break;
++              default:
++                break;
++            }
++            gtk_main_do_event(event);
++          },
++          nullptr, nullptr);
++      g_printerr("Sailfish input: GDK probe ready\n");
++    }
++  }
+   g_signal_connect(eventWidget, "touch-event", G_CALLBACK(touch_event_cb),
+                    nullptr);
++  if (GdkIsWaylandDisplay() && mShell != eventWidget) {
++    // Lipstick can target the GTK toplevel instead of the child container.
++    gtk_widget_add_events(mShell, GDK_TOUCH_MASK);
++    g_signal_connect(mShell, "touch-event", G_CALLBACK(touch_event_cb),
++                     nullptr);
++  }
+ 
+   LOG("  nsWindow type %d %s\n", int(mWindowType),
+       mPiPType == PiPType::MediaPiP
+@@ -5487,6 +5543,16 @@
+   }
+   if (!rollupWidget) {
+     return false;
++  }
++
++  // Lipstick does not provide global coordinates for popup surfaces.
++  // An event dispatched to the active popup is inside that popup.
++  if (!aAlwaysRollup && rollupWidget.get() == this && GdkIsWaylandDisplay()) {
++    auto* compositor = WaylandDisplayGet()->GetCompositor();
++    if (compositor &&
++        wl_proxy_get_version(reinterpret_cast<wl_proxy*>(compositor)) < 4) {
++      return false;
++    }
+   }
+ 
+   auto* rollupWindow =
+@@ -6454,10 +6520,17 @@
+   UpdateLastInputEventTime(aEvent);
+ 
+   RefPtr<nsWindow> window = nsWindow::FromGdkWindow(aEvent->window);
++  if (!window && GdkIsWaylandDisplay()) {
++    window = nsWindow::FromGtkWidget(aWidget);
++  }
+   if (!window) {
+     return FALSE;
+   }
+ 
++  if (g_getenv("SAILFISH_TOUCH_DIAGNOSTICS") &&
++      aEvent->type != GDK_TOUCH_UPDATE) {
++    g_printerr("Sailfish input: Firefox receives type=%d\n", int(aEvent->type));
++  }
+   return window->OnTouchEvent(aEvent);
+ }
+ 
+@@ -7837,7 +7910,13 @@
+   // fixed value if touch device is present for now.
+   if (GdkIsWaylandDisplay()) {
+     static constexpr uint32_t sMaxTouchPoints = 5;
+-    return WaylandDisplayGet()->GetTouch() ? sMaxTouchPoints : 0;
++    if (WaylandDisplayGet()->GetTouch()) {
++      return sMaxTouchPoints;
++    }
++    auto* seat = gdk_display_get_default_seat(gdk_display_get_default());
++    return seat && (gdk_seat_get_capabilities(seat) & GDK_SEAT_CAPABILITY_TOUCH)
++               ? sMaxTouchPoints
++               : 0;
+   }
+ #endif
+ #ifdef MOZ_X11
