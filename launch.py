@@ -135,7 +135,11 @@ def private_profile():
 def launch_arguments(root,profile,url):
     if url and not (url.startswith(('https://','http://')) or url=='about:blank'):
         raise ValueError('Bitte nur HTTP-/HTTPS-Adressen öffnen.')
-    return [str(root/'firefox/firefox'),'--no-remote','--profile',str(profile),url or 'about:blank']
+    command = [str(root / 'firefox/firefox'), '--class', 'harbour-sailfox',
+               '--no-remote', '--profile', str(profile)]
+    if url:
+        command.append(url)
+    return command
 
 
 def main():

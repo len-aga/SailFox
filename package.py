@@ -68,6 +68,9 @@ def main():
                 executable = path.is_dir() or path.stat().st_mode & 0o111
                 path.chmod(0o755 if executable else 0o644)
 
+        subprocess.run(["python3", str(ROOT / "build-text-cover.py"),
+                        str(base / "text-cover.so")], check=True)
+
         launcher = payload / "usr/bin" / NAME
         launcher.parent.mkdir(parents=True)
         shutil.copy2(ROOT / "sailfox", launcher)
@@ -79,6 +82,7 @@ Type=Application
 Name=SailFox
 Exec=/usr/bin/{NAME} %u
 Icon={NAME}-boat-fox
+StartupWMClass={NAME}
 Terminal=false
 Categories=Network;WebBrowser;
 
@@ -91,7 +95,7 @@ Sandboxing=Disabled
         spec = top / "sailfox.spec"
         spec.write_text(f"""Name: {NAME}
 Version: 0.1.0
-Release: 5
+Release: 15
 Summary: Experimental Sailfish OS browser based on Gecko
 License: MPL-2.0 AND MIT AND bundled dependency licenses
 ExclusiveArch: aarch64

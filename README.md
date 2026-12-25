@@ -8,10 +8,14 @@ Download the RPM and its SHA-256 checksum from [GitHub Releases](https://github.
 
 ```sh
 sha256sum -c SHA256SUMS
-devel-su rpm -Uvh harbour-sailfox-0.1.0-5.aarch64.rpm
+devel-su rpm -Uvh harbour-sailfox-0.1.0-15.aarch64.rpm
 ```
 
 Open **SailFox** from the app grid. The RPM includes a private GTK and Maliit runtime and uses its own browser profile. It has been tested on one ARM64 Jolla device. When the password prompt remains open after tapping **Save**, wait a moment and tap **Save** again.
+
+## App switcher and session restore
+
+The Sailfish OS app switcher shows a static SailFox card with the logo. SailFox restores the previous session when opened from the app grid.
 
 ## Prepare the source tree
 

@@ -39,6 +39,8 @@ def fix_context_copy(archive, brand=None):
       };
     });
 """
+    about_css = "chrome/browser/content/browser/aboutDialog.css"
+    root = Path(__file__).resolve().parent
     temporary = archive.with_suffix(".tmp")
     with zipfile.ZipFile(archive) as source, zipfile.ZipFile(temporary, "w") as target:
         for entry in source.infolist():
@@ -57,7 +59,14 @@ def fix_context_copy(archive, brand=None):
                     if line.partition(" = ")[0] in keys else line
                     for line in lines
                 ).encode()
+            if brand == "SailFox" and entry.filename == about_css:
+                data += b"\n" + (root / "ui/sailfox-about.css").read_bytes()
             target.writestr(entry, data)
+        if brand == "SailFox":
+            if about_css not in source.namelist():
+                raise ValueError("Missing Firefox About dialog stylesheet")
+            target.write(root / "sailfox-boat-fox-large.png",
+                         "chrome/browser/content/browser/sailfox-about-logo.png")
         if resource not in source.namelist():
             raise ValueError("Missing Firefox context menu")
     temporary.replace(archive)

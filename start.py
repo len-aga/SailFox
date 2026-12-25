@@ -21,14 +21,21 @@ overrides = '''
 user_pref("layout.css.devPixelsPerPx", "3.0");
 user_pref("dom.w3c_touch_events.enabled", 1);
 user_pref("browser.tabs.loadInBackground", false);
+user_pref("browser.startup.page", 3);
+user_pref("browser.sessionstore.resume_from_crash", true);
 '''
 mobile_profile.write_private(settings, mobile_profile.managed(
     mobile_profile.read_private(settings), mobile_profile.PREFS + overrides, prepend=False))
 
 env = launch.environment(root)
+cover = root / "text-cover.so"
+if cover.is_file():
+    env["LD_PRELOAD"] = " ".join(filter(None, (str(cover), env.get("LD_PRELOAD"))))
 keyboard = root / "keyboard"
 env["LD_LIBRARY_PATH"] = str(keyboard / "usr/lib/aarch64-linux-gnu") + ":" + env["LD_LIBRARY_PATH"]
 env.update({
+    # Keep Gecko and GTK window identity aligned with the installed desktop file.
+    "MOZ_APP_REMOTINGNAME": "harbour-sailfox",
     "GDK_SCALE": "2",
     "GDK_DPI_SCALE": "1",
     "GTK_IM_MODULE": "Maliit",
@@ -37,5 +44,7 @@ env.update({
     "FIREFOX_MALIIT_STATUS": str(profile / "sailfish-keyboard-status.json"),
     "SAILFISH_TOUCH_SELECT_FIRST": "1",
 })
-command = launch.launch_arguments(root, profile, sys.argv[1] if len(sys.argv) > 1 else "about:blank")
-os.execve(command[0], command, env)
+command = launch.launch_arguments(root, profile, sys.argv[1] if len(sys.argv) > 1 else None)
+# Lipstick matches running window processes against the desktop Exec command.
+# Keep the real executable path for Gecko, with the launcher path as argv[0].
+os.execve(command[0], ["/usr/bin/harbour-sailfox", *command[1:]], env)

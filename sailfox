@@ -1,4 +1,9 @@
 #!/bin/sh
+# Reopen the existing browser from the app grid.
+if /usr/bin/systemctl --user is-active --quiet harbour-sailfox; then
+    exec /usr/bin/systemctl --user kill --kill-who=main --signal=USR1 harbour-sailfox
+fi
+
 # Start outside the Sailfish application booster in the graphical user session.
 exec /usr/bin/systemd-run --user --collect --unit=harbour-sailfox \
     /usr/bin/python3 /usr/share/harbour-sailfox/start.py "$@"
