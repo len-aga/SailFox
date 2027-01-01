@@ -1,0 +1,133 @@
+--- a/gtk-input-context/client-gtk/client-imcontext-gtk.c
++++ b/gtk-input-context/client-gtk/client-imcontext-gtk.c
+@@ -36,6 +36,7 @@
+ static GType _maliit_im_context_type = 0;
+ static GtkIMContextClass *parent_class = NULL;
+ 
++static void stop_angle(void);
+ static MaliitIMContext *focused_im_context = NULL;
+ static GtkWidget *focused_widget = NULL;
+ 
+@@ -209,6 +210,10 @@
+ {
+     MaliitIMContext *im_context = MALIIT_IM_CONTEXT(object);
+ 
++    if (im_context == focused_im_context) {
++        stop_angle();
++        focused_im_context = NULL;
++    }
+     if (im_context->context)
+         g_signal_handlers_disconnect_by_data (im_context->context, object);
+     if (im_context->server)
+@@ -364,6 +369,85 @@
+     g_object_unref(user_data);
+ }
+ 
++/* Sailfish rotates XDG surfaces outside GTK. Only ask for the direction
++ * when the actual toplevel is landscape, including a 180 degree flip. */
++extern gpointer dconf_client_new(void);
++extern GVariant *dconf_client_read(gpointer client, const gchar *key);
++static guint poll_id, generation;
++static int last_angle = 90, sent_angle = -1;
++static gboolean pending_pose;
++static GDBusConnection *sensor_bus;
++static gpointer settings_client;
++
++static void send_angle(int angle)
++{
++    if (!focused_im_context || !focused_im_context->server || sent_angle == angle)
++        return;
++    MaliitServer *server = focused_im_context->server;
++    maliit_server_call_app_orientation_about_to_change(server, angle, NULL, NULL, NULL);
++    maliit_server_call_app_orientation_changed(server, angle, NULL, NULL, NULL);
++    sent_angle = angle;
++    if (angle) last_angle = angle;
++    g_message("SailFox: keyboard orientation %d", angle);
++}
++
++static void pose_received(GObject *bus, GAsyncResult *result, gpointer token)
++{
++    GVariant *reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(bus), result, NULL);
++    pending_pose = FALSE;
++    if (reply && generation == GPOINTER_TO_UINT(token) && poll_id) {
++        guint64 stamp;
++        guint pose;
++        g_variant_get(reply, "((tu))", &stamp, &pose);
++        /* SensorFW LeftUp and RightUp, using Qt's angle from portrait. */
++        if (pose == 1 || pose == 2) send_angle(pose == 1 ? 270 : 90);
++    }
++    if (reply) g_variant_unref(reply);
++}
++
++static gboolean update_angle(gpointer unused)
++{
++    if (!focused_im_context || !focused_im_context->client_window)
++        return G_SOURCE_CONTINUE;
++    GdkWindow *top = gdk_window_get_toplevel(focused_im_context->client_window);
++    if (!top || gdk_window_is_destroyed(top)) return G_SOURCE_CONTINUE;
++    if (gdk_window_get_width(top) <= gdk_window_get_height(top)) {
++        generation++;
++        send_angle(0);
++        return G_SOURCE_CONTINUE;
++    }
++    if (!settings_client) settings_client = dconf_client_new();
++    GVariant *lock = dconf_client_read(settings_client, "/lipstick/orientationLock");
++    const char *value = lock && g_variant_is_of_type(lock, G_VARIANT_TYPE_STRING)
++        ? g_variant_get_string(lock, NULL) : "";
++    int fixed = !strcmp(value, "landscape-inverted") ? 270 :
++                !strcmp(value, "landscape") ? 90 : -1;
++    if (lock) g_variant_unref(lock);
++    if (fixed >= 0) {
++        generation++;
++        send_angle(fixed);
++        return G_SOURCE_CONTINUE;
++    }
++    send_angle(last_angle);
++    if (!sensor_bus) sensor_bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, NULL, NULL);
++    if (sensor_bus && !pending_pose) {
++        pending_pose = TRUE;
++        g_dbus_connection_call(sensor_bus, "com.nokia.SensorService",
++            "/SensorManager/orientationsensor", "local.OrientationSensor", "orientation",
++            NULL, G_VARIANT_TYPE("((tu))"), G_DBUS_CALL_FLAGS_NO_AUTO_START,
++            500, NULL, pose_received, GUINT_TO_POINTER(generation));
++    }
++    return G_SOURCE_CONTINUE;
++}
++
++static void stop_angle(void)
++{
++    generation++;
++    if (poll_id) g_source_remove(poll_id);
++    poll_id = 0;
++    sent_angle = -1;
++}
++
+ static void
+ maliit_im_context_focus_in(GtkIMContext *context)
+ {
+@@ -382,6 +466,9 @@
+     maliit_im_context_update_widget_info(im_context);
+ 
+     maliit_server_call_activate_context(server, NULL, NULL, NULL);
++    stop_angle();
++    poll_id = g_timeout_add(300, update_angle, NULL);
++    update_angle(NULL);
+     maliit_server_call_update_widget_information(server, im_context->widget_state,
+                                                  TRUE, NULL, NULL, NULL);
+     maliit_focus_status("show_requested");
+@@ -402,6 +489,7 @@
+     if (connected)
+         maliit_im_context_reset(context);
+ 
++    stop_angle();
+     im_context->focus_state = FALSE;
+     focused_im_context = NULL;
+     focused_widget = NULL;
+@@ -804,6 +892,7 @@
+     if (im_context != focused_im_context)
+         return FALSE;
+ 
++    stop_angle();
+     static gulong tap_hook;
+     if (!tap_hook) {
+         guint event_signal = g_signal_lookup("event-after", GTK_TYPE_WIDGET);

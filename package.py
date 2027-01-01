@@ -19,6 +19,8 @@ def main():
     parser.add_argument("browser_archive", type=Path)
     parser.add_argument("gtk_runtime", type=Path)
     parser.add_argument("keyboard_runtime", type=Path)
+    parser.add_argument("--gfxtest", type=Path, help="Override the probe for incremental ARM64 builds")
+    parser.add_argument("--browser-bin", type=Path, help="Override the launcher for incremental ARM64 builds")
     args = parser.parse_args()
     toolchain = Path.home() / ".cache/sailupp-plus/rpm-tools"
     rpm = shutil.which("rpmbuild")
@@ -36,12 +38,27 @@ def main():
         with tarfile.open(args.browser_archive) as source:
             source.extractall(base, filter="data")
         browser = base / "firefox"
+        if args.browser_bin:
+            # Replace both aliases, even if the archive uses hard links.
+            for name in ("firefox", "firefox-bin"):
+                (browser / name).unlink(missing_ok=True)
+                shutil.copy2(args.browser_bin, browser / name)
         with (browser / "firefox").open("rb") as stream:
             header = stream.read(20)
         if header[:6] != b"\x7fELF\x02\x01" or int.from_bytes(header[18:20], "little") != 183:
             raise ValueError("An ARM64 browser archive is required")
+        if args.gfxtest:
+            shutil.copy2(args.gfxtest, browser / "gfxtest")
         patch = runpy.run_path(str(ROOT / "patch-browser-resources.py"))
         patch["fix_context_copy"](browser / "browser/omni.ja", brand="SailFox")
+        patch["add_focus_actor"](browser / "omni.ja")
+        import hashlib
+        digest = hashlib.sha256()
+        for archive in (browser / "omni.ja", browser / "browser/omni.ja"):
+            with archive.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+        (base / "resource-id").write_text(digest.hexdigest())
 
         shutil.copytree(args.gtk_runtime, base / "runtime", symlinks=True)
         shutil.copytree(args.keyboard_runtime, base / "keyboard", symlinks=True)
@@ -71,6 +88,10 @@ def main():
         subprocess.run(["python3", str(ROOT / "build-text-cover.py"),
                         str(base / "text-cover.so")], check=True)
 
+        (base / "egl").mkdir()
+        subprocess.run(["bash", str(ROOT / "build-egl.sh"),
+                        str(base / "egl/libEGL.so")], check=True)
+
         launcher = payload / "usr/bin" / NAME
         launcher.parent.mkdir(parents=True)
         shutil.copy2(ROOT / "sailfox", launcher)
@@ -95,13 +116,14 @@ Sandboxing=Disabled
         spec = top / "sailfox.spec"
         spec.write_text(f"""Name: {NAME}
 Version: 0.1.0
-Release: 15
+Release: 16
 Summary: Experimental Sailfish OS browser based on Gecko
 License: MPL-2.0 AND MIT AND bundled dependency licenses
 ExclusiveArch: aarch64
 AutoReqProv: no
 Requires: /usr/bin/python3
 Requires: /usr/bin/systemd-run
+Requires: /usr/bin/dconf
 %description
 ARM64 browser for Sailfish OS with a private GTK and Maliit runtime.
 %install

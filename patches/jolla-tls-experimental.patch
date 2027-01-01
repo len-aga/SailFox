@@ -1,0 +1,12 @@
+--- a/browser/app/nsBrowserApp.cpp
++++ b/browser/app/nsBrowserApp.cpp
+@@ -2,6 +2,9 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
++#if defined(__aarch64__) && defined(__linux__)
++__attribute__((used, retain)) static thread_local unsigned char sailfoxDriverSpace[64] = {[63] = 1};
++#endif
+ #include "nsXULAppAPI.h"
+ #include "mozilla/XREAppData.h"
+ #include "XREChildData.h"

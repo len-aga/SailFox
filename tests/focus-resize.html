@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SailFox keyboard test</title>
+<style>
+ body { margin: 12px; min-height: 200vh; font: 16px sans-serif; }
+ input, textarea { font: inherit; max-width: 90%; }
+ #low { position: absolute; left: 12px; }
+</style>
+<input placeholder="Visible field">
+<p>Tap the lower field. It should stay visible above the keyboard. Rotate the phone, then dismiss the keyboard and tap again.</p>
+<input id="low" placeholder="Lower field">
+<script>
+ const field = document.getElementById("low");
+ field.style.top = Math.round(innerHeight * 0.75) + "px";
+</script>
+</html>

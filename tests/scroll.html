@@ -1,0 +1,3 @@
+<style>body{margin:0;height:50000px;background:repeating-linear-gradient(#0060cc,#e83 200px,#0060cc 400px)}div{position:fixed;left:0;top:0;width:25vw;height:100vh;background:#19cc79}</style><div></div><script>
+let i=0;function step(){scrollTo(0,i*12);document.querySelector("div").style.background="rgb("+i+",204,121)";if(++i%30==0)document.title="Step "+i;if(i<240)requestAnimationFrame(step)}requestAnimationFrame(step)
+</script>

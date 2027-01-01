@@ -1,0 +1,8 @@
+@media (max-width: 800px) {
+  :host .tooltip-container {
+    position: static;
+    width: auto;
+    margin-top: 6px;
+  }
+  :host .arrow-box::before, :host .arrow-box::after { display: none; }
+}

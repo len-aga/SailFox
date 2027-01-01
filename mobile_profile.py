@@ -55,3 +55,14 @@ def prepare(profile,root=ROOT):
     write_private(chrome/'sailfish-mobile.css',(Path(root)/'ui/sailfish-mobile.css').read_text())
     write_private(css,managed(stylesheet,'@import url("sailfish-mobile.css");\n'))
     write_private(userjs,managed(settings,PREFS,prepend=False))
+
+
+def refresh_resources(profile, root, env):
+    resource_id = root / "resource-id"
+    if not resource_id.is_file():
+        return
+    version = resource_id.read_text()
+    marker = profile / ".sailfox-resource-id"
+    if read_private(marker) != version:
+        env["MOZ_PURGE_CACHES"] = "1"
+        write_private(marker, version)

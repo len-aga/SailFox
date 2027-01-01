@@ -1,0 +1,5 @@
+@media (max-width: 800px) {
+  .listHeader { padding: 8px 10px; gap: 8px; }
+  .meta { padding: 0 10px 8px; }
+  .login-list-item { padding-block: 6px; }
+}

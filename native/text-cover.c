@@ -6,6 +6,7 @@
 #include <glib-unix.h>
 #include <signal.h>
 #include <string.h>
+#include "display-watch.h"
 
 static struct wl_proxy *extension;
 static GQuark cover_key;
@@ -33,7 +34,13 @@ static const struct wl_interface extended = {
 
 static void visibility(void *data, struct wl_proxy *proxy, int32_t value) {}
 static void property(void *data, struct wl_proxy *proxy, const char *name, struct wl_array *value) {}
-static void close_cover(void *data, struct wl_proxy *proxy) {}
+static void close_cover(void *data, struct wl_proxy *proxy)
+{
+    // Let Gecko handle delete-event, including unsaved forms and session restore.
+    GtkWidget *window = GTK_WIDGET(data);
+    if (!gtk_widget_in_destruction(window) && gtk_widget_get_realized(window))
+        gtk_window_close(GTK_WINDOW(window));
+}
 static void (*listeners[])(void) = {
     (void (*)(void))visibility, (void (*)(void))property, (void (*)(void))close_cover
 };
@@ -54,7 +61,7 @@ static struct wl_proxy *attach(GtkWidget *widget)
     if (!surface)
         return NULL;
     struct wl_proxy *proxy = wl_proxy_marshal_constructor(extension, 0, &extended, NULL, surface);
-    wl_proxy_add_listener(proxy, listeners, NULL);
+    wl_proxy_add_listener(proxy, listeners, widget);
     g_object_set_data_full(G_OBJECT(widget), "sailfox-extended-surface", proxy,
                            (GDestroyNotify)wl_proxy_destroy);
     return proxy;
@@ -104,6 +111,7 @@ static gboolean raise_browser(gpointer data)
 
 static void browser_destroyed(GtkWidget *widget, gpointer surface)
 {
+    g_object_set_data(G_OBJECT(widget), "sailfox-extended-surface", NULL);
     if (browser_surface == surface)
         browser_surface = NULL;
 }
@@ -124,11 +132,29 @@ static void initialize_cover(void)
 {
     if (cover_key)
         return;
+    // GTK creates native file dialogs internally. Scope these rules to the
+    // chooser and its dialog actions, leaving Gecko and other windows alone.
+    GtkCssProvider *picker = gtk_css_provider_new();
+    gtk_css_provider_load_from_data(picker,
+        "filechooser, filechooser *, .sailfox-picker * { font-size: 29px; }"
+        ".sailfox-picker entry.search { font-size: 22px; }"
+        "filechooser treeview { -GtkTreeView-vertical-separator: 54; }"
+        "filechooser button, filechooser entry, .sailfox-picker button, "
+        ".sailfox-picker entry { min-height: 76px; padding: 4px 10px; }"
+        "filechooser placessidebar row { min-height: 88px; }"
+        ".sailfox-picker .dialog-action-area button { min-width: 180px; }",
+        -1, NULL);
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),
+        GTK_STYLE_PROVIDER(picker), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    g_object_unref(picker);
     cover_key = g_quark_from_static_string("sailfox-cover");
     GdkDisplay *display = gdk_display_get_default();
     if (!GDK_IS_WAYLAND_DISPLAY(display))
         return;
     struct wl_display *wayland = gdk_wayland_display_get_wl_display(display);
+    const char *pid = g_getenv("SAILFOX_BROWSER_PID");
+    if (pid && g_ascii_strtoll(pid, NULL, 10) == getpid())
+        monitor_display(wl_display_get_fd(wayland));
     struct wl_registry *registry = wl_display_get_registry(wayland);
     wl_registry_add_listener(registry, &registry_listener, NULL);
     wl_display_roundtrip(wayland);
@@ -137,9 +163,53 @@ static void initialize_cover(void)
         g_unix_signal_add(SIGUSR1, raise_browser, NULL);
 }
 
+static void compact_columns(GtkWidget *widget, gpointer data)
+{
+    if (GTK_IS_SEARCH_ENTRY(widget))
+        gtk_entry_set_width_chars(GTK_ENTRY(widget), 12);
+    if (GTK_IS_TREE_VIEW(widget)) {
+        GtkTreeView *view = GTK_TREE_VIEW(widget);
+        // GTK 3.24 file list: Name, Location, Size, Type, Modified.
+        if (gtk_tree_view_get_n_columns(view) == 5)
+            for (int i = 2; i < 5; ++i)
+                gtk_tree_view_column_set_visible(gtk_tree_view_get_column(view, i), FALSE);
+    } else if (GTK_IS_CONTAINER(widget)) {
+        gtk_container_foreach(GTK_CONTAINER(widget), compact_columns, NULL);
+    }
+}
+
+static gboolean fit_picker(gpointer data)
+{
+    GtkWidget *widget = GTK_WIDGET(data);
+    if (gtk_widget_get_mapped(widget)) {
+        compact_columns(widget, NULL);
+        GdkRectangle area;
+        GdkMonitor *monitor = gdk_display_get_monitor_at_window(gtk_widget_get_display(widget), gtk_widget_get_window(widget));
+        if (monitor) {
+            gdk_monitor_get_geometry(monitor, &area);
+            gtk_window_resize(GTK_WINDOW(widget), area.width, area.height);
+        }
+    }
+    return G_SOURCE_REMOVE;
+}
+
 void gtk_widget_show(GtkWidget *widget)
 {
     void (*original)(GtkWidget *) = dlsym(RTLD_NEXT, "gtk_widget_show");
+    if (GTK_IS_FILE_CHOOSER_DIALOG(widget)) {
+        initialize_cover();
+        gtk_style_context_add_class(gtk_widget_get_style_context(widget), "sailfox-picker");
+        GdkDisplay *display = gtk_widget_get_display(widget);
+        GdkMonitor *monitor = gdk_display_get_monitor(display, 0);
+        if (monitor) {
+            GdkRectangle area;
+            gdk_monitor_get_geometry(monitor, &area);
+            if (area.width < area.height) {
+                compact_columns(widget, NULL);
+                g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, fit_picker, g_object_ref(widget), g_object_unref);
+            }
+        }
+    }
     if (GTK_IS_WINDOW(widget) && gtk_window_get_window_type(GTK_WINDOW(widget)) == GTK_WINDOW_TOPLEVEL
         && !gtk_window_get_transient_for(GTK_WINDOW(widget))) {
         initialize_cover();

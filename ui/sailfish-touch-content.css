@@ -1,2 +1,154 @@
 /* MIT: touch-only pointer presentation in the private Firefox profile. */
 * {cursor:none !important;}
+
+/* Leave a little space above the on-screen keyboard when scrolling to focus. */
+:where(input, textarea, [contenteditable]):focus { scroll-margin-block: 8px; }
+
+/* Firefox hands new-tab searches to the address bar. Keep the search
+   control visible even when the keyboard leaves only a short viewport. */
+@-moz-document url("about:newtab"), url("about:home") {
+  .outer-wrapper, .newtab-main, .non-collapsible-section,
+  .search-wrapper, .search-inner-wrapper {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .outer-wrapper {
+    padding-inline: 12px !important;
+    overflow-x: hidden !important;
+  }
+  @media (max-height: 420px), (max-width: 480px) {
+    .outer-wrapper, .newtab-main, .non-collapsible-section, .search-wrapper {
+      margin-block: 0 !important;
+      padding-block: 0 !important;
+      min-height: 0 !important;
+      justify-content: flex-start !important;
+    }
+    .outer-wrapper { padding-top: 12px !important; }
+    .search-wrapper { position: static !important; }
+    .search-inner-wrapper { max-width: min(560px, 100%) !important; }
+    .weatherWrapper, .mobileDownloadPromoWrapper { display: none !important; }
+  }
+  @media (max-height: 420px) {
+    .logo-and-wordmark { display: none !important; }
+  }
+}
+
+/* Both classic and Nova can position their search row below the fold.
+   Pin only the short-window layout, independent of the feed grid. */
+@-moz-document url-prefix("about:newtab"), url-prefix("about:home") {
+  @media (max-height: 420px) {
+    #root .weatherWrapper, #root .weatherCard, #root .weatherOptIn,
+    #root .logo-and-wordmark-wrapper { display: none !important; }
+    #root .search-inner-wrapper { width: 100% !important; min-width: 0 !important; grid-column: 1 / -1 !important; }
+    #root .nova-outer-wrapper .content { padding-top: 78px !important; }
+    #root .search-wrapper {
+      display: block !important;
+      position: fixed !important;
+      inset: 12px 0 auto !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+      width: min(560px, 92vw) !important;
+      max-width: none !important;
+      height: auto !important;
+      transform: none !important;
+      z-index: 20 !important;
+    }
+  }
+}
+
+/* Keep the native add-on categories accessible without desktop gutters. */
+@-moz-document url-prefix("about:addons") {
+  @media (max-width: 760px) {
+    :root {
+      --sidebar-width: 52px !important;
+      --main-margin-start: 4px !important;
+      --main-margin-end: 10px !important;
+    }
+    #sidebar moz-page-nav {
+      margin-inline-start: 6px !important;
+      padding-inline-end: 0 !important;
+      --page-nav-margin-block-start: 12px !important;
+      --page-nav-gap: 10px !important;
+    }
+    #content, .main-search, search-addons, moz-input-search {
+      min-width: 0 !important;
+    }
+    .sticky-container { position: static !important; }
+    .main-search { padding-block: 10px 6px !important; }
+    .main-heading { padding-bottom: 8px !important; }
+    h1 { font-size: 18px !important; }
+    h2 { font-size: 16px !important; }
+    addons-promo {
+      --addons-promo-text-padding-inline: 0px !important;
+      --addons-promo-padding: 12px !important;
+      --addons-promo-image-size: 80px !important;
+    }
+    #main moz-card { --card-padding: 12px !important; }
+  }
+}
+
+@-moz-document url-prefix("about:logins") {
+  @media (max-width: 800px) {
+    body { --sidebar-width: 258px !important; grid-template-columns: var(--sidebar-width) minmax(0, 1fr) !important; }
+    header { padding: 5px 10px !important; }
+    login-list, login-item, login-intro { min-width: 0 !important; min-height: 0 !important; }
+    login-intro { padding: 12px !important; }
+  }
+  @media (max-width: 600px) {
+    html { position: static !important; }
+    body {
+      display: flex !important;
+      flex-direction: column;
+      height: auto !important;
+    }
+    header, login-list, login-item, login-intro { flex: none; }
+    login-list {
+      grid-row: auto !important;
+      height: clamp(170px, 29vh, 260px);
+      border-bottom: 1px solid var(--border-color);
+    }
+    :root.empty-search login-list { height: max(215px, 70vh); }
+    #primary-password-required-overlay { inset: 0; }
+  }
+}
+
+/* Give settings and search engine names room on narrow phone screens. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  @media (max-width: 800px) {
+    #preferences-root { --page-space-block-start: 10px !important; }
+    #categories {
+      margin-inline-start: 6px !important;
+      padding-inline-end: 0 !important;
+      --page-nav-margin-block-start: 12px !important;
+      --page-nav-gap: 10px !important;
+    }
+    .main-content { padding-inline: 5px 10px !important; }
+    #search-container {
+      box-sizing: border-box !important;
+      padding-block: 10px 6px !important;
+      margin-inline: 0 !important;
+      width: 100% !important;
+    }
+    #mainPrefPane moz-card {
+      --card-padding-inline: 10px !important;
+      --card-padding-block: 12px !important;
+      --card-heading-padding-inline: 10px !important;
+    }
+    #engineList moz-box-item {
+      --box-padding: 7px 4px !important;
+      --space-small: 4px !important;
+    }
+  }
+}
+
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  #sailfox-rotation {
+    padding: 12px;
+    margin-block: 8px 16px;
+    background: var(--background-color-box);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+  }
+}

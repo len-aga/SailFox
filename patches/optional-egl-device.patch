@@ -1,0 +1,27 @@
+--- a/toolkit/xre/gfxtest/glxtest.cpp
++++ b/toolkit/xre/gfxtest/glxtest.cpp
+@@ -504,7 +504,7 @@
+   log("GLX_TEST: get_egl_gl_status start\n");
+ 
+   if (!eglChooseConfig || !eglCreateContext || !eglDestroyContext ||
+-      !eglMakeCurrent || !eglQueryDeviceStringEXT) {
++      !eglMakeCurrent) {
+     record_warning("libEGL missing methods for GL test");
+     return false;
+   }
+@@ -603,9 +603,12 @@
+     return false;
+   }
+ 
+-  EGLDeviceEXT device;
+-  if (eglQueryDisplayAttribEXT(dpy, EGL_DEVICE_EXT, (EGLAttrib*)&device) ==
+-      EGL_TRUE) {
++  // EGL_EXT_device_query provides extra metadata, not the GL context.
++  EGLAttrib deviceId = 0;
++  if (eglQueryDisplayAttribEXT && eglQueryDeviceStringEXT &&
++      eglQueryDisplayAttribEXT(dpy, EGL_DEVICE_EXT, &deviceId) == EGL_TRUE &&
++      deviceId) {
++    auto device = reinterpret_cast<EGLDeviceEXT>(deviceId);
+     const char* deviceExtensions =
+         eglQueryDeviceStringEXT(device, EGL_EXTENSIONS);
+     if (deviceExtensions &&

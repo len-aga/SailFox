@@ -4,14 +4,22 @@ SailFox is an experimental browser port based on Firefox for ARM64 devices runni
 
 ## Install the ARM64 technical preview
 
-Download the RPM and its SHA-256 checksum from [GitHub Releases](https://github.com/len-aga/SailFox/releases). Open the downloaded RPM on your Sailfish OS device. On a device with Developer Mode enabled, you can also install it from the terminal:
+Close SailFox before upgrading. Release 16 keeps your existing SailFox profile. Download the RPM and its SHA-256 checksum from [GitHub Releases](https://github.com/len-aga/SailFox/releases). Open the downloaded RPM on your Sailfish OS device. On a device with Developer Mode enabled, you can also install it from the terminal:
 
 ```sh
 sha256sum -c SHA256SUMS
-devel-su rpm -Uvh harbour-sailfox-0.1.0-15.aarch64.rpm
+devel-su rpm -Uvh harbour-sailfox-0.1.0-16.aarch64.rpm
 ```
 
-Open **SailFox** from the app grid. The RPM includes a private GTK and Maliit runtime and uses its own browser profile. It has been tested on one ARM64 Jolla device. When the password prompt remains open after tapping **Save**, wait a moment and tap **Save** again.
+Open **SailFox** from the app grid. The RPM includes a private GTK and Maliit runtime and uses its own browser profile. Development builds were tested on the Jolla Phone 2026 and Sony Xperia 10 III. The app runs outside Sailjail. When the password prompt remains open after tapping **Save**, wait a moment and tap **Save** again.
+
+## Mobile controls in release 16
+
+In **Settings → Appearance**, turn on **Auto-rotate XDG windows** to allow rotation. This changes a Sailfish OS setting for all XDG apps in your user account. The system orientation lock still applies. If the window stays upright, turn the phone upright and then sideways again.
+
+In landscape, scroll down a page to hide the toolbar and scroll up to bring it back. In portrait, the address bar and buttons use two compact rows. Settings, extensions and passwords have layouts for smaller screens.
+
+Software rendering remains the default. GPU acceleration is experimental and may cause flicker or crashes. See [EGL testing and opt-in instructions](EGL-TEST.md).
 
 ## App switcher and session restore
 
@@ -44,10 +52,13 @@ python3 patch-browser-resources.py /path/to/browser/omni.ja
 Run the packager with a local ARM64 archive from `mach package` and the prepared GTK and Maliit runtime directories from the Sailfish build environment:
 
 ```sh
-python3 package.py /path/to/firefox.tar.xz /path/to/gtk-runtime /path/to/keyboard-runtime
+python3 build-keyboard.py
+python3 package.py /path/to/firefox.tar.xz /path/to/gtk-runtime \
+  ~/.cache/firefox-sailfish/sailfox-keyboard-runtime \
+  --browser-bin /path/to/objdir/dist/bin/firefox --gfxtest /path/to/objdir/dist/bin/gfxtest
 ```
 
-The package is written to `dist/`. The dependency lock files document the inputs used by the test environment.
+The keyboard build expects the pinned source archive, keyboard-runtime, keyboard-build-tools, keyboard-build-sysroot and host-test-sysroot under ~/.cache/firefox-sailfish/. The packager applies the mobile UI changes to both Firefox resource archives. The package is written to `dist/`. The dependency lock files document the inputs used by the test environment.
 
 ## Licenses
 

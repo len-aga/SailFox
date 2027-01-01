@@ -27,6 +27,10 @@
     {
       "path": "native/maliit-reshow-after-hide.patch",
       "sha256": "35195c84e4fd2ba3f8de7320c35255075a49cb494403fc6fb9f3615338c4e622"
+    },
+    {
+      "path": "native/maliit-orientation.patch",
+      "sha256": "2b8ea91f6c8bf876e767da152fc2fb1ffccbbfa4b32087468ae1f988652382f1"
     }
   ]
 }

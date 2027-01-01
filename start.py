@@ -16,6 +16,7 @@ for directory in (profile.parent, profile):
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
 
 mobile_profile.prepare(profile)
+gpu = (root / "egl/libEGL.so").is_file() and (profile.parent / "enable-gpu").is_file()
 settings = profile / "user.js"
 overrides = '''
 user_pref("layout.css.devPixelsPerPx", "3.0");
@@ -24,10 +25,22 @@ user_pref("browser.tabs.loadInBackground", false);
 user_pref("browser.startup.page", 3);
 user_pref("browser.sessionstore.resume_from_crash", true);
 '''
+overrides += ('user_pref("gfx.webrender.all", true);\nuser_pref("gfx.webrender.software", false);\n'
+              if gpu else 'user_pref("gfx.webrender.all", false);\nuser_pref("gfx.webrender.software", true);\n')
+# Full swaps on libhybris need freshly drawn buffers (Xperia scroll test B).
+if gpu:
+    overrides += """
+user_pref("gfx.webrender.max-partial-present-rects", 0);
+user_pref("gfx.webrender.allow-partial-present-buffer-age", false);
+"""
 mobile_profile.write_private(settings, mobile_profile.managed(
     mobile_profile.read_private(settings), mobile_profile.PREFS + overrides, prepend=False))
 
 env = launch.environment(root)
+env["SAILFOX_BROWSER_PID"] = str(os.getpid())
+if gpu:
+    env["EGL_PLATFORM"] = "wayland"
+    env["LD_LIBRARY_PATH"] = str(root / "egl") + ":" + env["LD_LIBRARY_PATH"]
 cover = root / "text-cover.so"
 if cover.is_file():
     env["LD_PRELOAD"] = " ".join(filter(None, (str(cover), env.get("LD_PRELOAD"))))
@@ -45,6 +58,8 @@ env.update({
     "SAILFISH_TOUCH_SELECT_FIRST": "1",
 })
 command = launch.launch_arguments(root, profile, sys.argv[1] if len(sys.argv) > 1 else None)
+# Local RPMs can change both omnijars without changing Gecko's build ID.
+mobile_profile.refresh_resources(profile, root, env)
 # Lipstick matches running window processes against the desktop Exec command.
 # Keep the real executable path for Gecko, with the launcher path as argv[0].
 os.execve(command[0], ["/usr/bin/harbour-sailfox", *command[1:]], env)
